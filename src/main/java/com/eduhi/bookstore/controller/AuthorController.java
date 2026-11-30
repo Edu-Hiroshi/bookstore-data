@@ -1,8 +1,8 @@
 package com.eduhi.bookstore.controller;
 
+import com.eduhi.bookstore.dto.AuthorDto;
 import com.eduhi.bookstore.dto.AuthorRecordDto;
 import com.eduhi.bookstore.exception.NotFoundException;
-import com.eduhi.bookstore.models.AuthorEntity;
 import com.eduhi.bookstore.services.AuthorService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,34 +23,38 @@ public class AuthorController {
     }
 
     @PostMapping
-    public ResponseEntity<AuthorEntity> saveAuthor (@RequestBody @Valid AuthorRecordDto authorRecordDto) {
+    public ResponseEntity<AuthorDto> saveAuthor (@RequestBody @Valid AuthorRecordDto authorRecordDto) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(authorService.saveAuthor(authorRecordDto));
+                .body(AuthorDto.from(authorService.saveAuthor(authorRecordDto)));
     }
 
     @GetMapping
-    public ResponseEntity<List<AuthorEntity>> getAllAuthors() {
+    public ResponseEntity<List<AuthorDto>> getAllAuthors() {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(authorService.getAllAuthors());
+                .body(authorService
+                        .getAllAuthors()
+                        .stream()
+                        .map(AuthorDto::from)
+                        .toList());
     }
 
     @GetMapping("/")
-    public ResponseEntity<AuthorEntity> getAuthorById(@RequestParam(value = "author-id") UUID id) throws NotFoundException {
+    public ResponseEntity<AuthorDto> getAuthorById(@RequestParam(value = "author-id") UUID id) throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(authorService.getAuthorById(id));
+                .body(AuthorDto.from(authorService.getAuthorById(id)));
     }
 
     @PutMapping(value = "/{id}")
-    public ResponseEntity<Object> updateAuthor(@PathVariable(value = "id") UUID id,
+    public ResponseEntity<AuthorDto> updateAuthor(@PathVariable(value = "id") UUID id,
                                                @RequestBody @Valid AuthorRecordDto authorRecordDto) throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(authorService.updateAuthor(
+                .body(AuthorDto.from(authorService.updateAuthor(
                         id,
-                        authorRecordDto));
+                        authorRecordDto)));
     }
 
     @DeleteMapping("/{id}")
