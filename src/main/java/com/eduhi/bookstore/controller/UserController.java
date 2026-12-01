@@ -1,8 +1,8 @@
 package com.eduhi.bookstore.controller;
 
+import com.eduhi.bookstore.dto.UserDto;
 import com.eduhi.bookstore.dto.UserRecordDto;
 import com.eduhi.bookstore.exception.NotFoundException;
-import com.eduhi.bookstore.models.UserEntity;
 import com.eduhi.bookstore.services.UserService;
 
 import jakarta.validation.Valid;
@@ -26,24 +26,28 @@ public class UserController {
     }
 
     @PostMapping
-    public ResponseEntity<UserEntity> saveUser(@RequestBody @Valid UserRecordDto userRecordDto) {
+    public ResponseEntity<UserDto> saveUser(@RequestBody @Valid UserRecordDto userRecordDto) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(userService.save(userRecordDto));
+                .body(UserDto.from(userService.save(userRecordDto)));
     }
 
     @PreAuthorize("#id == authentication.principal.userID or hasRole('ADMIN')")
     @GetMapping("/")
-    public ResponseEntity<UserEntity> getUserById(@RequestParam(value = "user-id") UUID id) throws NotFoundException {
+    public ResponseEntity<UserDto> getUserById(@RequestParam(value = "user-id") UUID id) throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(userService.getUserById(id));
+                .body(UserDto.from(userService.getUserById(id)));
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<UserEntity>> getAllUsers() {
+    public ResponseEntity<List<UserDto>> getAllUsers() {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(userService.getAllUsers());
+                .body(userService
+                        .getAllUsers()
+                        .stream()
+                        .map(UserDto::from)
+                        .toList());
     }
 }
