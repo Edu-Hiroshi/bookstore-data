@@ -1,8 +1,8 @@
 package com.eduhi.bookstore.controller;
 
+import com.eduhi.bookstore.dto.PublisherDto;
 import com.eduhi.bookstore.dto.PublisherRecordDto;
 import com.eduhi.bookstore.exception.NotFoundException;
-import com.eduhi.bookstore.models.PublisherEntity;
 import com.eduhi.bookstore.services.PublisherService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -23,34 +23,38 @@ public class PublisherController {
     }
 
     @PostMapping
-    public ResponseEntity<PublisherEntity> savePublisher (@RequestBody @Valid PublisherRecordDto publisherRecordDto) {
+    public ResponseEntity<PublisherDto> savePublisher (@RequestBody @Valid PublisherRecordDto publisherRecordDto) {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(publisherService.savePublisher(publisherRecordDto));
+                .body(PublisherDto.from(publisherService.savePublisher(publisherRecordDto)));
     }
 
     @GetMapping
-    public ResponseEntity<List<PublisherEntity>> getAllPublishers() {
+    public ResponseEntity<List<PublisherDto>> getAllPublishers() {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(publisherService.getAllPublishers());
+                .body(publisherService.getAllPublishers().stream()
+                        .map(PublisherDto::from)
+                        .toList());
     }
 
     @GetMapping("/")
-    public ResponseEntity<PublisherEntity> getPublisherById(@RequestParam(value = "publisher-id") UUID id) throws NotFoundException {
+    public ResponseEntity<PublisherDto> getPublisherById(@RequestParam(value = "publisher-id") UUID id)
+            throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(publisherService.getPublisherById(id));
+                .body(PublisherDto.from(publisherService.getPublisherById(id)));
     }
 
     @PutMapping(value = "/{id}")
-    public ResponseEntity<Object> updatePublisher(@PathVariable(value = "id") UUID id,
-                                               @RequestBody @Valid PublisherRecordDto publisherRecordDto) throws NotFoundException {
+    public ResponseEntity<PublisherDto> updatePublisher(@PathVariable(value = "id") UUID id,
+                                                        @RequestBody @Valid PublisherRecordDto publisherRecordDto)
+            throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(publisherService.updatePublisher(
+                .body(PublisherDto.from(publisherService.updatePublisher(
                         id,
-                        publisherRecordDto));
+                        publisherRecordDto)));
     }
 
     @DeleteMapping("/{id}")
