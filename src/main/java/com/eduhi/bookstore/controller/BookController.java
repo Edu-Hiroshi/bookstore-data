@@ -1,9 +1,9 @@
 package com.eduhi.bookstore.controller;
 
+import com.eduhi.bookstore.dto.BookDto;
 import com.eduhi.bookstore.dto.BookRecordDto;
 import com.eduhi.bookstore.dto.BooksProjection;
 import com.eduhi.bookstore.exception.NotFoundException;
-import com.eduhi.bookstore.models.BookEntity;
 import com.eduhi.bookstore.services.BookService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -25,31 +25,41 @@ public class BookController {
     }
 
     @PostMapping
-    public ResponseEntity<BookEntity> saveBook (@RequestBody @Valid BookRecordDto bookRecordDto) throws NotFoundException {
+    public ResponseEntity<BookDto> saveBook (@RequestBody @Valid BookRecordDto bookRecordDto)
+            throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(bookService.saveBook(bookRecordDto));
+                .body(BookDto.from(bookService.saveBook(bookRecordDto)));
     }
 
     @GetMapping("/")
-    public ResponseEntity<BookEntity> getBookById(@RequestParam(value = "book-id") UUID id) throws NotFoundException {
+    public ResponseEntity<BookDto> getBookById(@RequestParam(value = "book-id") UUID id)
+            throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(bookService.getBookById(id));
+                .body(BookDto.from(bookService.getBookById(id)));
     }
 
     @GetMapping("/publisher_id/{id}")
-    public ResponseEntity<List<BookEntity>> findBooksByPublisherId(@PathVariable UUID id) {
+    public ResponseEntity<List<BookDto>> findBooksByPublisherId(@PathVariable UUID id) {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(bookService.findBooksByPublisherId(id));
+                .body(bookService
+                    .findBooksByPublisherId(id)
+                    .stream()
+                    .map(BookDto::from)
+                    .toList());
     }
 
     @GetMapping
-    public ResponseEntity<List<BookEntity>> getAllBooks() {
+    public ResponseEntity<List<BookDto>> getAllBooks() {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(bookService.getAllBooks());
+                .body(bookService
+                    .getAllBooks()
+                    .stream()
+                    .map(BookDto::from)
+                    .toList());
     }
 
     @GetMapping("/all")
@@ -68,13 +78,14 @@ public class BookController {
     }
 
     @PutMapping(value = "/{id}")
-    public ResponseEntity<Object> updateBook(@PathVariable(value = "id") UUID id,
-                                             @RequestBody @Valid BookRecordDto bookRecordDto) throws NotFoundException {
+    public ResponseEntity<BookDto> updateBook(@PathVariable(value = "id") UUID id,
+                                              @RequestBody @Valid BookRecordDto bookRecordDto)
+            throws NotFoundException {
         return ResponseEntity
                 .status(HttpStatus.OK)
-                .body(bookService.updateBook(
+                .body(BookDto.from(bookService.updateBook(
                         id,
-                        bookRecordDto));
+                        bookRecordDto)));
     }
 
     @DeleteMapping("/{id}")
