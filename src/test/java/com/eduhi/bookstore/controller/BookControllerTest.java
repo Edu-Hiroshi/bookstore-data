@@ -1,0 +1,77 @@
+package com.eduhi.bookstore.controller;
+
+import com.eduhi.bookstore.dto.BookRecordDto;
+import com.eduhi.bookstore.configs.JwtAuthenticationFilter;
+import com.eduhi.bookstore.models.BookEntity;
+import com.eduhi.bookstore.services.BookService;
+import tools.jackson.databind.json.JsonMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+
+import java.util.Set;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.given;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+// AutoConfigureMockMvc to circumvent spring security
+@AutoConfigureMockMvc(addFilters = false)
+@WebMvcTest(controllers = BookController.class)
+public class BookControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private JsonMapper jsonMapper;
+
+    private BookRecordDto bookRecordDto;
+
+    @MockitoBean
+    private BookService bookService;
+
+    // mocked because the MVC test slice (the loaded web layer of the application) discovers the
+    // auth filter, @AutoConfigureMockMvc(addFilters = false) then disables it
+    @MockitoBean
+    private JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    @BeforeEach
+    public void init() {
+        UUID publisherId = UUID.randomUUID();
+        UUID authorId = UUID.randomUUID();
+        bookRecordDto = new BookRecordDto(
+                "new Book",
+                publisherId,
+                Set.of(authorId),
+                "A new review");
+    }
+
+    @Test
+    @DisplayName("Returns created after saving a new book with a review")
+    public void SaveBookReturnCreated() throws Exception {
+        BookEntity savedBook = new BookEntity();
+        savedBook.setId(UUID.randomUUID());
+        savedBook.setTitle(bookRecordDto.title());
+
+        given(bookService.saveBook(any(BookRecordDto.class))).willReturn(savedBook);
+
+        ResultActions response = mockMvc.perform(
+            post("/bookstore/books")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(bookRecordDto))
+        );
+
+        response.andExpect(MockMvcResultMatchers.status().isCreated())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.title").value(bookRecordDto.title()));
+    }
+}
