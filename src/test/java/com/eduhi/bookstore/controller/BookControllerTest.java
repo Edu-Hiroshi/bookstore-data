@@ -4,6 +4,7 @@ import com.eduhi.bookstore.dto.BookRecordDto;
 import com.eduhi.bookstore.configs.JwtAuthenticationFilter;
 import com.eduhi.bookstore.models.BookEntity;
 import com.eduhi.bookstore.services.BookService;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -15,14 +16,18 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // AutoConfigureMockMvc to circumvent spring security
 @AutoConfigureMockMvc(addFilters = false)
@@ -58,7 +63,7 @@ public class BookControllerTest {
 
     @Test
     @DisplayName("Returns created after saving a new book with a review")
-    public void SaveBookReturnCreated() throws Exception {
+    public void saveBookReturnCreated() throws Exception {
         BookEntity savedBook = new BookEntity();
         savedBook.setId(UUID.randomUUID());
         savedBook.setTitle(bookRecordDto.title());
@@ -71,7 +76,31 @@ public class BookControllerTest {
                 .content(jsonMapper.writeValueAsString(bookRecordDto))
         );
 
-        response.andExpect(MockMvcResultMatchers.status().isCreated())
-                .andExpect(MockMvcResultMatchers.jsonPath("$.title").value(bookRecordDto.title()));
+        response.andExpect(status().isCreated())
+                .andExpect(jsonPath("$.title").value(bookRecordDto.title()));
+    }
+
+    @Test
+    @DisplayName("Returns all books")
+    void getAllBooksReturnsBooks() throws Exception {
+        BookEntity firstBook = new BookEntity();
+        firstBook.setId(UUID.randomUUID());
+        firstBook.setTitle("First book");
+
+        BookEntity secondBook = new BookEntity();
+        secondBook.setId(UUID.randomUUID());
+        secondBook.setTitle("Second book");
+
+        given(bookService.getAllBooks()).willReturn(List.of(firstBook, secondBook));
+
+        ResultActions response = mockMvc.perform(get("/bookstore/books"));
+
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("First book"))
+                .andExpect(jsonPath("$[1].title").value("Second book"));
+
+        // checks if the mocked "getAllBooks()" service was called
+        verify(bookService).getAllBooks();
     }
 }
