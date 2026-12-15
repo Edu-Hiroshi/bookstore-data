@@ -103,4 +103,23 @@ public class BookControllerTest {
         // checks if the mocked "getAllBooks()" service was called
         verify(bookService).getAllBooks();
     }
+
+    @Test
+    @DisplayName("Returns book by id")
+    public void getBookByIdReturnsBook() throws Exception {
+        UUID bookId = UUID.randomUUID();
+        BookEntity savedBook = new BookEntity();
+        savedBook.setId(bookId);
+        savedBook.setTitle(bookRecordDto.title());
+
+        given(bookService.getBookById(savedBook.getId())).willReturn(savedBook);
+
+        // passes the RequestParam to the URI
+        ResultActions response = mockMvc.perform(
+                get("/bookstore/books/").param("book-id", bookId.toString())
+        );
+
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value(bookRecordDto.title()));
+    }
 }
