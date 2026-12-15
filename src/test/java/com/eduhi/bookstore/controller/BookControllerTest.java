@@ -122,4 +122,31 @@ public class BookControllerTest {
         response.andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value(bookRecordDto.title()));
     }
+
+    @Test
+    @DisplayName("Returns list of bookDto by publisher id")
+    public void findBooksByPublisherIdReturnsBooks() throws Exception {
+        UUID publisherId = UUID.randomUUID();
+        BookEntity firstBook = new BookEntity();
+        firstBook.setId(UUID.randomUUID());
+        firstBook.setTitle("First book");
+
+        BookEntity secondBook = new BookEntity();
+        secondBook.setId(UUID.randomUUID());
+        secondBook.setTitle("Second book");
+
+        given(bookService.findBooksByPublisherId(publisherId)).willReturn(List.of(firstBook, secondBook));
+
+        // done by using path variable to test how different solutions work
+        ResultActions response = mockMvc.perform(
+                get("/bookstore/books/publisher_id/" + publisherId)
+        );
+
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].title").value("First book"))
+                .andExpect(jsonPath("$[1].title").value("Second book"));
+
+        verify(bookService).findBooksByPublisherId(publisherId);
+    }
 }
