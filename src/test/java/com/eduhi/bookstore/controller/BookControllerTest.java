@@ -28,8 +28,10 @@ import java.util.UUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -247,5 +249,40 @@ public class BookControllerTest {
         public Set<String> getAuthors() {
             return authors;
         }
+    }
+
+    @Test
+    @DisplayName("Returns updated book")
+    void updateBookReturnsUpdatedBook() throws Exception {
+        UUID bookId = UUID.randomUUID();
+        BookEntity updatedBook = new BookEntity();
+        updatedBook.setId(bookId);
+        updatedBook.setTitle(bookRecordDto.title());
+
+        given(bookService.updateBook(bookId, bookRecordDto)).willReturn(updatedBook);
+
+        ResultActions response = mockMvc.perform(
+            put("/bookstore/books/" + bookId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(bookRecordDto))
+        );
+
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(bookId.toString()))
+                .andExpect(jsonPath("$.title").value(bookRecordDto.title()));
+
+        verify(bookService).updateBook(bookId, bookRecordDto);
+    }
+
+    @Test
+    @DisplayName("Returns response entity informing the deletion of the book")
+    void deleteBookReturnsResponse() throws Exception {
+        UUID bookId = UUID.randomUUID();
+
+        ResultActions response = mockMvc.perform(delete("/bookstore/books/" + bookId));
+
+        response.andExpect(status().isNoContent());
+
+        verify(bookService).deleteBook(bookId);
     }
 }
