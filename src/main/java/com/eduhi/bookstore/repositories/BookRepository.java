@@ -20,6 +20,8 @@ public interface BookRepository extends JpaRepository<BookEntity, UUID> {
     @Query(value = "SELECT * FROM tb_book WHERE publisher_id = :id", nativeQuery = true)
     List<BookEntity> findBooksByPublisherId(@Param("id") UUID id);
 
+    // only queries books with authors and publisher, for it to search books without
+    // them (in this case, ALL books), LEFT JOIN should be used instead
     @NativeQuery(value = """
             SELECT b.id              AS id,
                    b.title           AS title,
@@ -51,7 +53,7 @@ public interface BookRepository extends JpaRepository<BookEntity, UUID> {
             GROUP BY b.id, b.title, p.name;
             """,
         countQuery = """
-            SELECT COUNT(b.id)
+            SELECT COUNT(DISTINCT b.id)
             FROM TB_BOOK b
             INNER JOIN TB_PUBLISHER p
                 ON b.publisher_id = p.id
@@ -59,7 +61,6 @@ public interface BookRepository extends JpaRepository<BookEntity, UUID> {
                 ON ba.book_id = b.id
             INNER JOIN TB_AUTHOR a
                 ON a.id = ba.author_id
-            GROUP BY b.id, b.title, p.name;
             """
     )
     Page<BooksProjection> getAllBooksWithPublisherAndAuthorsPage(Pageable pageable);

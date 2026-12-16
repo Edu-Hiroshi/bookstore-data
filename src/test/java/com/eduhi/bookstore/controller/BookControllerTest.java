@@ -1,9 +1,13 @@
 package com.eduhi.bookstore.controller;
 
 import com.eduhi.bookstore.dto.BookRecordDto;
+import com.eduhi.bookstore.dto.BooksProjection;
 import com.eduhi.bookstore.configs.JwtAuthenticationFilter;
 import com.eduhi.bookstore.models.BookEntity;
 import com.eduhi.bookstore.services.BookService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -148,5 +152,100 @@ public class BookControllerTest {
                 .andExpect(jsonPath("$[1].title").value("Second book"));
 
         verify(bookService).findBooksByPublisherId(publisherId);
+    }
+
+    // interface could not be mocked with Mockito, so TestBooksProjection was created
+    // so that Jackson would be able to serialize it
+    @Test
+    @DisplayName("Returns all books (BooksProjection) with info")
+    void getAllBooksWithPublisherReturnsBooks() throws Exception {
+        UUID bookId = UUID.randomUUID();
+        BooksProjection book = new TestBooksProjection(
+                bookId,
+                "First book",
+                "First publisher",
+                Set.of("First author", "Second author"));
+
+        given(bookService.getAllBooksWithPublisherAndAuthors()).willReturn(List.of(book));
+
+        ResultActions response = mockMvc.perform(get("/bookstore/books/all"));
+
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(bookId.toString()))
+                .andExpect(jsonPath("$[0].title").value("First book"))
+                .andExpect(jsonPath("$[0].publisher").value("First publisher"))
+                .andExpect(jsonPath("$[0].authors.length()").value(2));
+
+        verify(bookService).getAllBooksWithPublisherAndAuthors();
+    }
+
+    @Test
+    @DisplayName("Returns paginated books (BooksProjection) with info")
+    void getAllBooksWithPublisherPageReturnsPaginatedBooks() throws Exception {
+        UUID bookId = UUID.randomUUID();
+        BooksProjection book = new TestBooksProjection(
+                bookId,
+                "First book",
+                "First publisher",
+                Set.of("First author"));
+
+        Page<BooksProjection> page = new PageImpl<>(
+                List.of(book),
+                PageRequest.of(0, 2),
+                3);
+
+        given(bookService.getAllBooksWithPublisherAndAuthorsPage(0, 2)).willReturn(page);
+
+        ResultActions response = mockMvc.perform(get("/bookstore/books/page/0/size/2"));
+        
+        response.andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(bookId.toString()))
+                .andExpect(jsonPath("$.content[0].title").value("First book"))
+                .andExpect(jsonPath("$.content[0].publisher").value("First publisher"))
+                .andExpect(jsonPath("$.content[0].authors.length()").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        verify(bookService).getAllBooksWithPublisherAndAuthorsPage(0, 2);
+    }
+
+    // implementation that supplies the same getters but can be serialized normally
+    public static class TestBooksProjection implements BooksProjection {
+        private final UUID id;
+        private final String title;
+        private final String publisher;
+        private final Set<String> authors;
+
+        public TestBooksProjection(UUID id,
+                                   String title,
+                                   String publisher,
+                                   Set<String> authors) {
+            this.id = id;
+            this.title = title;
+            this.publisher = publisher;
+            this.authors = authors;
+        }
+
+        @Override
+        public UUID getId() {
+            return id;
+        }
+
+        @Override
+        public String getTitle() {
+            return title;
+        }
+
+        @Override
+        public String getPublisher() {
+            return publisher;
+        }
+
+        @Override
+        public Set<String> getAuthors() {
+            return authors;
+        }
     }
 }
