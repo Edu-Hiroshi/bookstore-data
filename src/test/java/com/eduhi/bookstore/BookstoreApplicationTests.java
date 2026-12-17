@@ -15,10 +15,13 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,6 +54,35 @@ class BookstoreApplicationTests {
     // application’s components are wired together.
 	@Test
 	void contextLoads() {
+	}
+
+	@Test
+	@Transactional
+	void paginatedBooksReportTotalDistinctBooks() {
+		Instant now = Instant.now();
+		String suffix = UUID.randomUUID().toString();
+		PublisherEntity publisher = savePublisher("Page test publisher " + suffix, now);
+		AuthorEntity author = saveAuthor("Page test author " + suffix, now);
+		AuthorEntity secondAuthor = saveAuthor("Page test second author " + suffix, now);
+
+		for (int i = 0; i < 3; i++) {
+			BookEntity book = new BookEntity();
+			book.setTitle("Page test book " + suffix + " " + i);
+			book.setPublisher(publisher);
+
+			// makes it so the first book has 2 authors (the join makes it so that there are more authors
+			// than books), so COUNT(DISTINCT b.id) handles this case and the query returns correctly
+			book.setAuthors(i == 0 ? Set.of(author, secondAuthor) : Set.of(author));
+			book.setCreated(now);
+			book.setUpdated(now);
+			bookRepository.save(book);
+		}
+
+		Page<?> page = bookRepository.getAllBooksWithPublisherAndAuthorsPage(PageRequest.of(0, 2));
+
+		assertEquals(2, page.getContent().size());
+		assertEquals(3, page.getTotalElements());
+		assertEquals(2, page.getTotalPages());
 	}
 
     // Association test: persists book–publisher and book–author changes
