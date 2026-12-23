@@ -4,6 +4,17 @@ REST API for a simple bookstore/library, built to practice Spring Boot concepts 
 
 The API can publish email events to RabbitMQ for the [email-manager](https://github.com/Edu-Hiroshi/email-manager) microservice.
 
+
+## General features
+
+- CRUD operations for books, authors, and publishers;
+- JWT-based authentication and role-based authorization;
+- PostgreSQL persistence with Spring Data JPA;
+- Input validation and error handling;
+- Maven test suite and basic GitHub Actions CI;
+- Basic operations for users (save and get) for email microservice integration (rabbitMQ message publishing).
+
+
 ## Dependencies
 
 - Java 21
@@ -51,6 +62,23 @@ The API listens on `http://localhost:8081` by default.
 ```bash
 ./mvnw test
 ```
+
+or
+
+```bash
+./mvnw verify
+```
+
+## API Overview
+
+| Resource | Base path | Operations                                 |
+| --- | --- |--------------------------------------------|
+| Authentication | `/auth` | Register and log in                        |
+| Books | `/bookstore/books` | Create, read, update, delete, and get pages |
+| Authors | `/bookstore/authors` | Create, read, update, and delete           |
+| Publishers | `/bookstore/publishers` | Create, read, update, and delete           |
+| Users | `/users` | Create and read                            |
+
 
 ## Build
 
