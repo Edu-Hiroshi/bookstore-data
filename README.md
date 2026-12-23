@@ -1,24 +1,71 @@
 # bookstore-data
 
-API base for a simple bookstore/library to review springboot.
+REST API for a simple bookstore/library, built to practice Spring Boot concepts including JPA, Mockito, validation, JWT authentication, and Spring Security.
 
+The API can publish email events to RabbitMQ for the [email-manager](https://github.com/Edu-Hiroshi/email-manager) microservice.
 
 ## Dependencies
 
-Spring Boot 4.0.6 
+- Java 21
+- Spring Boot 4.0.6
+- Spring Data JPA
+- Spring Security and JJWT
+- PostgreSQL
+- RabbitMQ
+- Maven
+- JUnit and Mockito
 
-Java 21 LTS
 
-## Setup
+## Environment Variables
 
-Example of dummy env variables to be added:
+| Variable | Description |
+| --- | --- |
+| `DATASOURCE_URL` | Your PostgreSQL JDBC URL |
+| `DATASOURCE_USERNAME` | Your PostgreSQL username |
+| `DATASOURCE_PASSWORD` | Your PostgreSQL password |
+| `RABBITMQ_ADDRESS` | Your RabbitMQ connection address |
+| `JWT_EXPIRATION` | Token lifetime in milliseconds |
+| `JWT_KEY` | A private secret key for signing JWTs |
+
+## Getting Started
+
+1. Create a PostgreSQL database named `bookstore`.
+2. Start RabbitMQ locally or provide a reachable RabbitMQ address.
+3. Set the environment variables.
+4. Run the application in bash:
+
+```bash
+./mvnw spring-boot:run
 ```
-DATASOURCE_URL=jdbc:postgresql://localhost:****/****;DATASOURCE_USERNAME=***;DATASOURCE_PASSWORD=***;RABBITMQ_ADDRESS=***
+
+4. Or in windows:
+
+```powershell
+.\mvnw.cmd spring-boot:run
 ```
 
+The API listens on `http://localhost:8081` by default.
 
-# TO DO
+## Running Tests
 
-- Tests;
-- Validations;
-- Additional functionalities.
+```bash
+./mvnw test
+```
+
+## Build
+
+The project is packaged with:
+
+```bash
+./mvnw clean package
+```
+
+The GitHub Actions workflow runs `./mvnw --batch-mode verify` for pushes to `main` and pull requests.
+
+## Roadmap - TO DO
+
+- Expand test coverage for remaining services and controllers
+- Resolve known application bugs
+- Improve validation and error responses
+- Add complete OpenAPI/Swagger documentation
+- Add Docker Compose for PostgreSQL and RabbitMQ
