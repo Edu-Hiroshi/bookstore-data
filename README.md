@@ -90,7 +90,85 @@ The project is packaged with:
 
 The GitHub Actions workflow runs `./mvnw --batch-mode verify` for pushes to `main` and pull requests.
 
-## Roadmap - TO DO
+
+# Environment setup
+
+Bash:
+```bash
+export DATASOURCE_URL="<your-postgresql-jdbc-url>"
+export DATASOURCE_USERNAME="<your-postgresql-username>"
+export DATASOURCE_PASSWORD="<your-postgresql-password>"
+export RABBITMQ_ADDRESS="<your-rabbitmq-address>"
+export JWT_EXPIRATION="<your-token-expiration-in-milliseconds>"
+export JWT_KEY="<your-private-jwt-secret>"
+```
+
+PowerShell:
+
+```powershell
+$env:DATASOURCE_URL="<your-postgresql-jdbc-url>"
+$env:DATASOURCE_USERNAME="<your-postgresql-username>"
+$env:DATASOURCE_PASSWORD="<your-postgresql-password>"
+$env:RABBITMQ_ADDRESS="<your-rabbitmq-address>"
+$env:JWT_EXPIRATION="<your-token-expiration-in-milliseconds>"
+$env:JWT_KEY="<your-private-jwt-secret>"
+```
+or replace them within your own IDE.
+
+
+## Authentication
+
+Register a user:
+
+```bash
+curl -X POST http://localhost:8081/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Ana",
+    "email": "ana@example.com",
+    "password": "secret",
+    "roles": ["ROLE_CUSTOMER"]
+  }'
+```
+
+Log in:
+
+```bash
+curl -X POST http://localhost:8081/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "ana@example.com",
+    "password": "secret"
+  }'
+```
+
+The login response contains a JWT. Send it with protected requests:
+
+```bash
+curl http://localhost:8081/bookstore/books \
+  -H "Authorization: Bearer <jwt-token>"
+```
+
+Available roles are `ROLE_STUDENT`, `ROLE_CUSTOMER`, and `ROLE_ADMIN`, with the configurations being found in (\bookstore\configs\SecurityConfig.java).
+
+### Example:
+
+Create a book:
+
+```bash
+curl -X POST http://localhost:8081/bookstore/books \
+  -H "Authorization: Bearer <jwt-token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Two Piece",
+    "publisherId": "<publisher-uuid>",
+    "authorIds": ["<author-uuid>"],
+    "reviewComment": "If One Piece is that good why isn't there... wait."
+  }'
+```
+
+
+# Roadmap - TO DO
 
 - Expand test coverage for remaining services and controllers
 - Resolve known application bugs
